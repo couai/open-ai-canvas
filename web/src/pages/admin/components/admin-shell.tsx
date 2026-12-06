@@ -50,7 +50,7 @@ import {
     UsersRound,
     Wand2,
 } from "lucide-react";
-import { Suspense, useEffect, useState, type ReactNode } from "react";
+import { createContext, Suspense, useContext, useEffect, useState, type ReactNode } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router";
 
 import { AppChangelogButton } from "@/components/layout/app-changelog-modal";
@@ -65,8 +65,8 @@ import { useAppearanceStore } from "@/stores/use-appearance-store";
 import { getIsolatedAdminAntTheme } from "../theme/admin-ant-theme";
 import { AdminTooltip } from "../ui/controls";
 import { AdminGlobalSearch } from "./admin-global-search";
+import type { AdminSearchEntry } from "../lib/navigation-search";
 import { AdminDensityProvider, useAdminDensity } from "./admin-density";
-import { preloadAdminPages } from "../admin-page-loader";
 import "@/styles/admin-ui.css";
 import "../theme/admin-tokens.css";
 import "../theme/admin-chrome.css";
@@ -84,6 +84,8 @@ type AdminNavigationItem = {
 type AdminNavigationGroup = { key: string; label: string; items: AdminNavigationItem[] };
 
 // 一个页面一个入口，按管理员的工作对象分组：先看运行状况，再处理用户与钱，再管模型供给，最后是低频的平台配置。
+const AdminSearchEntriesContext = createContext<readonly AdminSearchEntry[]>([]);
+
 const adminNavigation: AdminNavigationGroup[] = [
     {
         key: "overview",
@@ -220,11 +222,6 @@ function AdminShellLayout() {
     const [collapsed, setCollapsed] = useState(readWorkspaceSidebarCollapsed);
     const dark = useThemeStore((state) => state.theme === "dark");
 
-    // 进入后台后空闲预取其他页面代码，切换菜单时不再出现加载白屏。
-    useEffect(() => {
-        preloadAdminPages();
-    }, []);
-
     useEffect(() => {
         document.body.classList.add("admin-overlays");
         return () => document.body.classList.remove("admin-overlays");
@@ -280,20 +277,19 @@ function AdminShellLayout() {
                             ) : null}
                         </div>
                     </aside>
-                    <section className="flex min-w-0 flex-1 flex-col overflow-hidden">
+                    <section className="relative flex min-w-0 flex-1 flex-col overflow-hidden">
                         <MobileAdminNavigation />
-                        <div className="admin-global-search-bar">
-                            <AdminGlobalSearch entries={searchEntries} />
-                        </div>
-                        <Suspense
-                            fallback={
-                                <div className="p-8 text-sm" role="status">
-                                    正在加载管理页面…
-                                </div>
-                            }
-                        >
-                            <Outlet />
-                        </Suspense>
+                        <AdminSearchEntriesContext.Provider value={searchEntries}>
+                            <Suspense
+                                fallback={
+                                    <div className="p-8 text-sm" role="status">
+                                        正在加载管理页面…
+                                    </div>
+                                }
+                            >
+                                <Outlet />
+                            </Suspense>
+                        </AdminSearchEntriesContext.Provider>
                     </section>
                 </main>
             </AppFeedbackProvider>
@@ -320,11 +316,12 @@ export function AdminPageFrame({
 }) {
     const location = useLocation();
     const current = findAdminNavigation(location.pathname);
+    const searchEntries = useContext(AdminSearchEntriesContext);
 
     return (
         <div className={cn("admin-page-root", scroll && "admin-page-root-scrollable", className)}>
             <div className={cn("admin-page-frame", scroll && "admin-page-frame-scrollable")}>
-                <header className="admin-page-header flex shrink-0 flex-col sm:flex-row sm:items-center sm:justify-between">
+                <header className="admin-page-header flex shrink-0 flex-col lg:flex-row lg:items-center lg:justify-between">
                     <div className="flex min-w-0 items-center gap-2">
                         {back ? (
                             <AdminTooltip title={back.label}>
@@ -358,6 +355,7 @@ export function AdminPageFrame({
                         {actions}
                         <AdminDensityButton />
                         <AdminThemeButton />
+                        {searchEntries.length ? <AdminGlobalSearch entries={searchEntries} /> : null}
                     </div>
                 </header>
                 {children}
