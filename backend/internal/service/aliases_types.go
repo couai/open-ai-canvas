@@ -398,6 +398,7 @@ type (
 	TapNowImportWarning                    = app.TapNowImportWarning
 	TaskBillingSummary                     = app.TaskBillingSummary
 	TaskClientContext                      = app.TaskClientContext
+	TaskDetail                             = app.TaskDetail
 	TaskListOptions                        = app.TaskListOptions
 	TaskSummary                            = app.TaskSummary
 	TextCapabilityConfig                   = app.TextCapabilityConfig
@@ -439,6 +440,9 @@ type (
 	VideoDurationConfig                    = app.VideoDurationConfig
 	VideoReferenceConfig                   = app.VideoReferenceConfig
 	VoiceProfileSummary                    = app.VoiceProfileSummary
+	VoiceSelection                         = app.VoiceSelection
+	VoiceRateRequest                       = app.VoiceRateRequest
+	VoiceCreateRequest                     = app.VoiceCreateRequest
 	WalletSummary                          = app.WalletSummary
 	WalletHistorySummary                   = app.WalletHistorySummary
 	WorkflowField                          = app.WorkflowField
